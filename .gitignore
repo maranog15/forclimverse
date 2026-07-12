@@ -1,2 +1,4 @@
 python/fcpy/dist/
 *.whl
+python/fcpy/dist/
+*.whl
