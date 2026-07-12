@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forclimeth"
+version = "1.2.0"
+description = "Python port of the forclimeth R package: build ForClim 4.1 (drought-memory) inputs, run the model, read its SQLite/.DAT outputs and plot results. Self-contained: bundles the win/macOS/linux ForClim binaries."
+authors = [{ name = "Gina Marano", email = "ginamarano.forest@gmail.com" }]
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "GPL-3.0-or-later" }
+dependencies = [
+    "pandas>=1.5",
+    "numpy>=1.22",
+    "matplotlib>=3.5",
+    "lxml>=4.6",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+forclimeth = ["data/**/*", "forclim/**/*"]
+
+[tool.setuptools]
+include-package-data = true

@@ -1,0 +1,474 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\emph{Article type: Application}
+
+\emph{Target journal: Methods in Ecology and Evolution}
+
+\textbf{ForClim-verse: Interoperable R and Python tools for parameterising, running and analysing forest gap model simulationsl}
+
+Gina Marano\textsuperscript{1,2}*, Alvaro Gutierrez\emph{\textsuperscript{3}}, Jose'...\emph{\textsuperscript{3}},
+Harald Bugmann\emph{\textsuperscript{1}} (?)
+
+\emph{\textsuperscript{1} Forest Ecology, Institute of Terrestrial Ecosystems, Department
+of Environmental Systems Science, ETH Zürich, Zürich, Switzerland}
+
+\emph{\textsuperscript{2} Swiss Federal Institute for Forest, Snow and Landscape Research
+WSL, Birmensdorf, Switzerland}
+
+\emph{\textsuperscript{3} Universidad de Chile,  Santiago, Chile}
+
+\emph{*Correspondence: gina.marano@usys.ethz.ch}
+
+\emph{Running title: A portable toolbox for ForClim}
+
+\section{Abstract}\label{abstract}
+
+Dynamic forest models are powerful tools for exploring how forests
+respond to changing climate, site conditions and management. However,
+running such models as standalone executables typically demands
+substantial technical effort, training and bespoke pre- and
+post-processing, which limits their uptake by the wider research and
+practitioner community.
+
+We present forclimeth, a pair of interoperable and freely available
+software packages --- one for R and one for Python --- that wrap the
+forest gap model ForClim 4.1 in a consistent, high-level workflow. The
+two packages expose the same functions and conventions, so an analysis
+written in one language can be reproduced almost line-for-line in the
+other. Both bundle the ForClim binaries for Windows, macOS and Linux, so
+a simulation study can be installed and run on any operating system with
+a single command.
+
+The toolbox covers the full modelling cycle: programmatic generation of
+every ForClim input (setup, site, species, forest state, weather,
+management and climate-change files) from tabular data; execution of
+single or parallel batches of simulations; import of the cohort SQLite
+database and the plain-text output files; derivation of stand- and
+species-level attributes and drought indices; and publication-ready
+visualisation using the official ForClim species colour scheme. Users
+can supply their own species parameter tables, allowing ForClim to be
+applied to any region and species pool.
+
+We illustrate the toolbox with a reproducible case study of
+drought-induced dieback in a Norway spruce (Picea abies) stand on a dry
+submontane site, and show that the R and Python implementations yield
+equivalent results. Both packages are released under an open-source
+licence and are archived on GitHub, lowering the barrier to rigorous,
+reproducible and cross-platform forest-dynamics experiments.
+
+\emph{Keywords: forest gap model; ForClim; R; Python; open-source
+software; decision support; interoperability}
+
+\section{1 \textbar{} Introduction}\label{introduction}
+
+Forests are complex, slowly responding ecosystems, and understanding
+their future requires tools that allow controlled experiments under
+changing conditions --- be it climate, soils, disturbance or management.
+Dynamic forest models, and forest gap models in particular, offer
+exactly this capability: they simulate the establishment, growth and
+mortality of individual trees or cohorts on many replicate patches, and
+have a long history of application in ecology and forestry (Bugmann,
+1996; Bugmann \& Seidl, 2022). Yet these models are frequently
+distributed as standalone executables that are difficult to
+parameterise, drive and analyse, requiring substantial training and
+idiosyncratic scripting for every new study.
+
+In this context, language-level packages and libraries are emerging as
+important vehicles for making process-based models accessible,
+reproducible and comparable (e.g. R and Python interfaces to LPJ-type
+and 3D-CMCC-type models). ForClim, a forest gap model with a
+long-standing tradition of application in Switzerland, the USA, China
+and elsewhere, has repeatedly proven its value --- including for
+decision support (Rasche et al., 2011; Thrippleton et al., 2020; Huber
+et al., 2021) --- but has so far lacked a general, openly available
+toolbox, which hampers its testing, extension and adoption.
+
+Here we introduce such a toolbox in the form of two interchangeable
+packages: an R package and a Python package that are portable across
+operating systems and share a common application programming interface.
+We describe their structure and functioning and demonstrate a complete
+workflow on a worked example. In doing so we aim to further facilitate
+the testing and use of ForClim and to widen its user community through
+fully open-source code.
+
+\section{2 \textbar{} Materials and
+Methods}\label{materials-and-methods}
+
+\subsection{2.1 \textbar{} The ForClim model}\label{the-forclim-model}
+
+ForClim is a climate-sensitive forest gap model that simulates forest
+dynamics on a set of independent, small patches whose aggregated
+behaviour represents stand- to landscape-scale dynamics (Bugmann, 1996;
+Rasche et al., 2012). Establishment, growth and mortality of tree
+cohorts are driven by monthly temperature and precipitation through
+bioclimatic variables including degree-day sums, a
+minimum-winter-temperature index and a monthly soil-water-balance
+drought index (Bugmann \& Cramer, 1998). Version 4.1 used here
+additionally represents a physiological drought-memory effect on tree
+growth and mortality. The model is implemented in C\# on the
+cross-platform .NET runtime, and is distributed as self-contained
+binaries for Windows, macOS and Linux. Each simulation writes a
+cohort-level SQLite database (db\_cohorts.db) together with a set of
+aggregated plain-text (.DAT) output files at stand and species level.
+
+\subsection{2.2 \textbar{} Toolbox
+architecture}\label{toolbox-architecture}
+
+The toolbox consists of two sibling packages, both named forclimeth,
+that mirror each other function-by-function: the R package builds on the
+tidyverse, data.table, RSQLite and XML ecosystems, while the Python
+package uses pandas, lxml, sqlite3 and matplotlib. Both expose the same
+function names, arguments and file conventions, so a study can be
+written in either language and translated with minimal effort.
+Crucially, both packages embed the ForClim binaries for all three
+operating systems and detect the host platform automatically at run
+time; installation therefore requires only a single source tarball (R)
+or wheel (Python), with no separate model download or compilation. The
+two implementations differ only in language-specific details (Table 1).
+
+\textbf{Table 1. Main features of the R and Python implementations of
+forclimeth.}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3151}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3425}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3425}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Feature}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{R package}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Python package}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Language and core libraries & R (tidyverse, data.table, RSQLite,
+XML/xml2) & Python (pandas, lxml, sqlite3, matplotlib) \\
+Distribution format & Source tarball (.tar.gz) & Wheel (.whl) \\
+Installation & install.packages(repos = NULL) & pip install \\
+Minimum version & R $\geq$ 4.1 & Python $\geq$ 3.9 \\
+Bundled ForClim binaries (Win/macOS/Linux) & Yes -- OS auto-detected &
+Yes -- OS auto-detected \\
+Exported functions & 47 & 47 (+ 2 asset helpers) \\
+Parallel execution & parallel (PSOCK cluster) & concurrent.futures
+(process pool) \\
+Plotting backend & ggplot2 & matplotlib \\
+Custom species parameter tables & Yes & Yes \\
+Licence & GPL-3 & GPL-3 \\
+\end{longtable}
+}
+
+The functionality is organised into six families of functions that
+together cover the entire modelling cycle (summarised in Table 2):
+
+\begin{itemize}
+\item
+  Input generation --- paired make\_*ctrl() and create\_*xml() functions
+  build every ForClim input file from tabular data, namely the
+  simulation setup, the site parameters, the species parameters, the
+  initial forest state (from inventory data), the weather time series,
+  and optional management and climate-change scenarios.
+\item
+  Model execution --- run\_forclim() launches a single simulation using
+  the correct binary for the current operating system, while
+  run\_forclim\_parallel() distributes a batch of simulations across a
+  user-defined number of CPU cores.
+\item
+  Output import --- read\_forclimdb() queries the cohort SQLite database
+  with arbitrary SQL, read\_forclimdat() parses the plain-text .DAT
+  outputs, and read\_weather() retrieves the simulated weather.
+\item
+  Analysis --- prep\_sd() and the prepare\_db() family convert cohort
+  records into per-hectare stand, species and size-class attributes and
+  mortality rates, while calc\_kBS(), calc\_kSlAsp(), calc\_kPatchSize()
+  and forclim\_WB() derive soil, topographic and water-balance
+  parameters and indices.
+\item
+  Visualisation --- plot\_species\_area() and plot\_dbh\_distribution()
+  produce publication-ready figures of species composition through time
+  and of the tree size-class distribution, using the official ForClim
+  species colour scheme and Latin species names.
+\end{itemize}
+
+\textbf{Table 2. The six function families of forclimeth. The function
+names are identical in the R and Python packages (R uses dotted names
+such as prepare\_db.var, Python the equivalent prepare\_db\_var).}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1918}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3288}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4795}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Function family}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Purpose}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Key functions (shared R / Python names)}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Input generation & Build every ForClim input XML from tabular data &
+make\_setupctrl / create\_setupxml; make\_sitectrl / create\_sitexml;
+make\_speciesctrl / create\_speciesxml; make\_statectrl.inv /
+create\_statesxml.ibm; create\_weatherxml; make\_mngtctrl /
+create\_mngtxml; make\_ccctrl / create\_ccxml \\
+Model execution & Run one or many simulations with the OS-matched binary
+& run\_forclim; run\_forclim\_parallel \\
+Output import & Read the cohort SQLite database and the .DAT text
+outputs & read\_forclimdb; read\_forclimdat; read\_weather;
+get\_species\_results; get\_standclimate\_results \\
+Analysis & Derive per-hectare stand, species and size-class metrics,
+mortality and water-balance indices & prep\_sd; prepare\_db (+
+.basnpatch / .szdist / .szdistpatch / .var); calc\_kBS; calc\_kSlAsp;
+calc\_kPatchSize; forclim\_WB; calc\_siteWeather \\
+Visualisation & Publication-ready figures using the ForClim species
+colour scheme & plot\_species\_area; plot\_dbh\_distribution;
+forclim\_species\_palette; waldres\_cols\_pie \\
+Project and utilities & Deploy a runnable ForClim project and general
+helpers & setup\_forclim\_project; download\_forclim; create\_outpath;
+round\_df \\
+\end{longtable}
+}
+
+Because the species parameters are supplied as an ordinary table, users
+can define their own species pool --- names, list and parameter values
+--- and thereby apply ForClim to regions and species assemblages beyond
+the European default set.
+
+\subsection{2.3 \textbar{} Case study}\label{case-study}
+
+We demonstrate the toolbox with a deliberately simple, fully
+reproducible example: a monospecific Norway spruce (Picea abies) stand
+on a dry submontane site, initialised from a synthetic forest inventory
+and driven by synthetic soil and weather data shipped with the packages.
+Available soil water capacity (the ForClim bucket size) was estimated
+from soil texture with the Wessolek (2009) pedotransfer function via
+calc\_kBS(); a 24-year weather time series (2000--2023) with a 50-year
+spin-up was generated with create\_weatherxml(); and the initial state
+was built from the inventory with make\_statectrl.inv(). The stand was
+simulated on 200 patches under model variant 12. The identical analysis
+was carried out with the R and the Python package.
+
+\section{3 \textbar{} Results}\label{results}
+
+The complete workflow --- input generation, simulation, output import,
+analysis and plotting --- ran end-to-end in both languages from a
+handful of function calls. The estimated available soil water capacity
+agreed between implementations to within rounding (kBS $\approx$ 10.68 cm), and
+the derived stand trajectories were equivalent. Over the simulated
+period the spruce stand experienced a pronounced, drought-driven
+dieback: annual tree mortality remained near zero until about 2020 and
+then rose sharply, peaking at roughly 55\% yr\textsuperscript{-1} in 2021--2023, while
+stand basal area declined only gradually during the first two decades
+before collapsing from about 46 to about 10 m\textsuperscript{2} ha\textsuperscript{-1} in the final years
+(Figure 1a). The size-class distribution at the end of the simulation
+reveals the demographic signature of this dieback: a pulse of small
+regeneration in the smallest diameter class alongside a residual cohort
+of large surviving trees (Figure 1b).
+
+\includegraphics[width=6.4in,height=2.46131in]{./media/image1.png}
+
+Figure 1. Simulated drought-induced dieback of a Norway spruce stand on
+the dry submontane case-study site (2000--2023). (a) Stand dynamics:
+basal area (green area, left axis) and annual tree mortality rate (red
+line, right axis) through time. (b) Tree number per hectare across
+diameter-at-breast-height classes in the final simulation year, coloured
+by species with the ForClim colour scheme. Figures were produced with
+the Python package; the R package yields equivalent output.
+
+\section{4 \textbar{} Discussion}\label{discussion}
+
+Testing forest dynamics under changing conditions is increasingly
+important given the climate-change impacts that forests are already
+facing and will continue to face. The toolbox presented here makes such
+experiments straightforward: the same concise workflow can be redirected
+to different sites, species pools, soils, weather series and management
+or climate-change scenarios simply by changing the tabular inputs,
+enabling systematic multi-scenario assessments.
+
+Because ForClim is a stochastic, patch-based model, uncertainty can be
+quantified directly from the ensemble of patches: increasing or
+decreasing the number of replicate patches trades computational cost
+against the precision of the stand-level estimates, and the packages
+expose this control explicitly. The parallel execution function makes
+large scenario ensembles tractable on ordinary hardware.
+
+A central contribution of this work is portability. By providing the
+same interface in both R and Python and by bundling the model binaries
+for all major operating systems, we show that a fully reproducible
+forest-dynamics analysis can be delivered in whichever language a user
+prefers, on whichever platform they work. This interoperability lowers
+the barrier to entry, facilitates teaching, and makes results easier to
+reproduce and audit.
+
+Finally, we regard open-source policy as fundamental to science and
+something that should be actively advanced. Releasing both the model and
+the toolbox openly invites scrutiny, extension and community
+contribution. The current toolbox wraps a single model and its
+experimental drought-memory variant; natural extensions include support
+for further models, additional post-processing routines and cloud-based
+execution.
+
+\section{5 \textbar{} Conclusion}\label{conclusion}
+
+We developed, tested and showcased a portable, open-source toolbox that
+makes the ForClim forest gap model easy to parameterise, run and analyse
+from either R or Python, on any operating system. By combining a
+consistent cross-language interface, bundled binaries and a full
+input-to-figure workflow, the toolbox supports rigorous and reproducible
+forest-dynamics experiments and provides a foundation for future
+development.
+
+\section{Data and code availability}\label{data-and-code-availability}
+
+Both packages, the bundled ForClim binaries, the example data and the
+case-study scripts are available on GitHub
+(https://github.com/\textless to-be-added\textgreater) and will be
+archived on Zenodo with a citable DOI upon acceptance. {[}Todo:
+anonymise the repository for double-blind review if required by the
+journal.{]}
+
+\section{Conflict of interest}\label{conflict-of-interest}
+
+The author declares no conflict of interest.
+
+\section{Author contributions}\label{author-contributions}
+
+Gina Marano conceived and developed the packages, performed the analyses
+and wrote the manuscript.
+
+\section{Acknowledgements}\label{acknowledgements}
+
+The development of these packages would not have been possible without
+the continued development of the ForClim model and the accumulation of R
+experience and functions over many years. We thank Dr. Ulrike Hiltner
+for her mentoring in the R software and for her important work in
+gathering, rearranging and openly sharing many of the earlier functions
+on which this toolbox builds.
+
+\section{References}\label{references}
+
+\emph{{[}Reference list to be completed and verified, and
+blablabla\ldots key entries below.{]}}
+
+Bugmann, H. (1996). A simplified forest model to study species
+composition along climate gradients. Ecology, 77(7), 2055--2074.
+
+Bugmann, H., \& Cramer, W. (1998). Improving the behaviour of forest gap
+models along drought gradients. Forest Ecology and Management,
+103(2--3), 247--263.
+
+Bugmann, H., \& Seidl, R. (2022). The evolution, complexity and
+diversity of models of long-term forest dynamics. Journal of Ecology,
+110(10), 2288--2307.
+
+Huber, N., Bugmann, H., \& Lafond, V. (2021). Capturing ecological
+processes in dynamic forest models: why there is no silver bullet to
+cope with complexity. Ecosphere, 12(4), e03485.
+
+Rasche, L., Fahse, L., Zingg, A., \& Bugmann, H. (2011). Getting a
+virtual forester fit for the challenge of climatic change. Journal of
+Applied Ecology, 48(5), 1174--1186.
+
+Rasche, L., Fahse, L., Zingg, A., \& Bugmann, H. (2012). Enhancing gap
+model accuracy by modeling dynamic height growth and dynamic maximum
+tree height. Ecological Modelling, 232, 133--143.
+
+Thrippleton, T., Lüscher, F., \& Bugmann, H. (2020). Climate change and
+disturbance effects on the long-term provision of ecosystem goods and
+services from managed forests. Regional Environmental Change, 20, 87.
+
+Wessolek, G., Kaupenjohann, M., \& Renger, M. (2009). Bodenphysikalische
+Kennwerte und Berechnungsverfahren für die Praxis. Bodenökologie und
+Bodengenese, 40. Berlin.
+
+\end{document}

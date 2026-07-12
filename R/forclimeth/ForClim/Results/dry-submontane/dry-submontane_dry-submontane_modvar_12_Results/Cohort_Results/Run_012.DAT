@@ -1,0 +1,13 @@
+===============================
+ Cohort results for run 12
+===============================
+
+Cohort data : [Trees, Biomass, Diameter, BasalArea]
+
+Units : Trees in [#]
+      : Biomass in [kg]
+      : Diameter in [cm]
+      : Basal area in [cm2]
+
+
+Picea abies          : [1, 2522.9221, 63.0645, 3123.6327] 

@@ -1,0 +1,45 @@
+Metadata-Version: 2.4
+Name: forclimeth
+Version: 1.2.0
+Summary: Python port of the forclimeth R package: build ForClim 4.1 (drought-memory) inputs, run the model, read its SQLite/.DAT outputs and plot results. Self-contained: bundles the win/macOS/linux ForClim binaries.
+Author-email: Gina Marano <ginamarano.forest@gmail.com>
+License: GPL-3.0-or-later
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+Requires-Dist: pandas>=1.5
+Requires-Dist: numpy>=1.22
+Requires-Dist: matplotlib>=3.5
+Requires-Dist: lxml>=4.6
+Provides-Extra: test
+Requires-Dist: pytest>=7; extra == "test"
+
+# forclimeth (Python)
+
+Python port of the **forclimeth** R package. It builds ForClim 4.1
+input XMLs, runs the model, reads its SQLite cohort database and `.DAT` text outputs,
+and plots results. The win/macOS/linux ForClim binaries are **bundled** in the wheel,
+so it is self-contained.
+
+Author: **Gina Marano**.
+
+## Install
+```bash
+pip install forclimeth-1.2.0-py3-none-any.whl      # or: pip install .
+```
+
+## Quick start
+```python
+import forclimeth as fc
+
+# 1) get a runnable ForClim project (short, space-free path on Windows)
+root = fc.setup_forclim_project(r"C:/fc_run")      # -> C:/fc_run/ForClim
+
+# 2) run a simulation, then read + plot
+fc.run_forclim(rootFolder=root, fcSetup="ForClimSetup_dry-submontane_modvar_12.xml")
+results = f"{root}/Results"
+fc.plot_species_area(results, var="BA")
+fc.plot_dbh_distribution(results)                  # default = last year
+```
+
+See `spruce_dieback_mini_project.py` for the full inventory→run→mortality workflow.
+"""

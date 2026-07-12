@@ -1,0 +1,384 @@
+---
+title: "Tutorial of 'rforclim'"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Tutorial of 'rforclim'}
+  %\VignetteEncoding{UTF-8}
+  %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  chunk_output_type: console
+---
+
+\newpage
+
+![](../inst/figs/beechforestAndLogo2small.png){width=100%}
+
+# Prerequisites
+In this code chunk the rforclim package associated to ForClim versions 4.0.1 and 4.1. will be loaded.
+The simulation exercise concerns a spruce monoculture located in a fictionary low-elevation forest located in the submontane elevational belt.
+The simulation settings are also defined.
+
+
+```{r prerequisites, include=TRUE, eval=TRUE, message=FALSE, warning=FALSE}
+
+# Load rforclim
+#install.packages("rforclim", dependencies = TRUE)
+library('forclimeth')
+
+# Load other packages used in this tutorial
+packagesUsed <- c("tidyverse")
+packages_needed(packagesUsed)
+
+# Cite the package
+citation('forclimeth')
+
+```
+
+## Description of ForClim 
+ForClim is particularly adept at simulating forest succession on small patches (gaps) typically ranging from 400 to 1000 square meters (Bugmann, 1994). ForClim is a forest gap model (Botkin et al., 1972; Bugmann and Seidl, 2022) that focuses on four key processes that govern forest dynamics: tree establishment, growth, mortality, and light competition among trees within a forest patch. 
+The ForClim v.4.0.1 employs a stocastic weather generator approach only. This method randomly generates monthly climate parameters (precipitation totals, mean temperatures) that are stochastically sampled from their long-term statistics (i.e., means and standard deviations). This ensures that  each forest patch receives a unique climatic time series and enables it to capture both intra-annual variability and climatic trends. The model employs a simplified soil water bucket concept, assuming homogeneous conditions across all simulated patches. Heterogeneity is introduced through the sampling of weather variables from a normal distribution, with the provided monthly means and standard deviations serving as the basis for this distribution.
+The ForClim v.4.1., besides the weather generator, also employs weather timeseries. This approach relies on actual monthly weather data (precipitation sum, mean temperature) in time series format to reproduce historical weather events. To ensure stochasticity, the model  incorporates distributed soil properties, while climate is uniform across patches. These distributed soil properties influence the water balance hence the drought sensitivity. Following Manion’s Decline-Disease theory (1981), ForClim v.4.1 explicitly accounts for non-linear interactions among multiple climatic stressors leading to tree mortality, by distinguishing predisposing and inciting factors which affect both the growth reduction and stress-induced mortality formulations (see Marano et al., in prep.) .
+
+
+## Logic of `rforclim`
+
+The package `rforclim` has been designed by ForClim developers and is suitable for beginners, researchers and experienced model developers. It allows to handle the experimental design easily, while maintaining the user full flexibility and control over it. It also allows the user to focus entirely on the model application, rather than on the technical details of R, and to create and run very large numbers of simulation sets in an automated way. Included in `rfoclim` are useful functions to perform the entire workflow for the model application, i.e. from creating the parameter file sets, running them with the ForClim binary, and reading and transforming the simulation results into R. `rforclim v1.0` is compatible with ForClim version 4.0.1. and ForClim version 4.1.
+
+There are several families of functions in `rforclim`:
+
+* `download_forclim()`: helps to download a basic ForClim project folder containing the ForClim binaries
+
+* `calc_*()`: this function family helps to derive parameter values
+
+* `create_*()`: this function family helps writing ForClim parameter files as XML on the device. Takes as input the associated data frames that can be created by the `make_*()`
+
+* `make_*()`: this function family sets up the data frames of the parameter files, which are passed to the associated function of the family `create_*()`
+
+* `run_forlim()`: it executes the binary file of ForClim
+
+* `read_()`:  this function family helps importing data from the device, e.g. the model output from the database named *'cohort_db'* with `read_forclimdb()`
+
+* `prepare_*()`: this function family transforms the model output of the database
+
+* `tidy_*()`: this function family helps tidying up external data
+
+
+\newpage
+
+![](../inst/figs/beechforest5.png)
+## Download ForClim binary for your Os
+
+```{r downloadForclim, include=TRUE, eval=TRUE, message=FALSE, warning=FALSE}
+
+doDownload = FALSE # download needs to be done only once in the beginning. 
+# Set doDownload to TRUE to switch on.
+if (doDownload == TRUE) {
+  ## download the forclim binary for your operating system
+  download_forclim(forclim_version = "4.0.1", #TODO: load new exe onto GitHub and modify version
+                   download_dir = "git", 
+                   destfile = "pathToYourWdNextToTheRprojFile")
+}
+
+# create a ForCim typical forlder structure
+pathData <- paste0(getwd(), "/ForClim/Data") # set according to your folder structure
+create_outpath(filePath = pathData)
+
+```
+
+
+## Exemplary workflow 
+
+```{r settings, warning=FALSE, include=TRUE, eval=TRUE, message=FALSE}
+
+## Technical settings for the RStudio environment and the code chunks
+# Switches on/off
+doSim = T    # simulate yes/no?
+readIn = T     # read in simulation results?
+saveFigs = T   # save figures on device?
+doPlot = T  # plot figures
+
+pathFigs <- paste0('./Figures/') #directory where Figures will be saved
+  
+# fictionary site characteristics
+kLat<- 46.5 # latitude of the site
+kSlAsp <- 0 # 0 assuming a flat terrain
+
+# simulation landscape
+patchSize = 500 # m2
+kSimArea = 10 # ha
+forestArea =  10 * 10000 # ha to m2: area of inventory in m2
+
+dbhClassFC = 4.0 # diameter class width in ForClim (standard 4cm)
+
+## Simulation time
+timeStart <- 2000 #starting year of simulations
+timeEnd <- 2023 #ending year of simulations
+nameRes <- "v4.1" #this name will be used to specify results folder (per scenario)
+
+
+DBHmin <- 7 # only for plotting: exclude trees with a dbh smaller
+
+
+# SET parameter set and variations, for instance multiple sites or multiple model variants, or maybe both
+# This is a simple data frame that contains the parameter variation for all simulation scenarios.
+# It makes it easy to parameterize and run multiple simulations sequentially. Inside expand.grid() you can add
+# all parameters that you want to vary in your simulation setting.
+# In this example it is only ONE simulation
+parVar.all <- expand.grid(siteFileName = c("dry-submontane_v4.1.xml"), #add more sites here
+                          modVar = c("12"), #c("01", "02", "03", "04", "11", "12", "13", "14", "11", "12", "13", "14")
+                          kEstP = 0.04) %>% # see note below on modVars
+  mutate(site = as.factor(stringr::str_split_fixed(siteFileName, pattern = "_", n = Inf)[, 1] ),
+         simName = paste0(site, "_modvar_", modVar),
+         nameSetup = paste0("ForClimSetup_", simName),
+         kSlAsp = kSlAsp,
+         kLat = kLat)
+# IMPORTANT NOTE: if you intend to run model variants 21,22,23,24 please set modVar to
+# 11,12,13,14 along with kEstP = 0.04, else kEstP = 0.1 as default
+
+
+```
+
+```{r climate_and_soil, warning=FALSE, include=TRUE, eval=FALSE, message=FALSE}
+
+
+# CREATE weather.xml fine
+# 1. import df.weather for each sites
+df_weather <- read_delim(system.file("extdata", "df_wts.csv", package = "forclimeth"), delim = ",")
+#View(df_weather)
+
+# 2. run calc_weather() function to produce weather timeseries
+pathWeather <- paste0(dirname(getwd()), "/ForClim/Data/Weather/")
+create_outpath(filePath = pathWeather)
+
+# There are two options to create the weather timeseries:
+# 1. use actual data as spinup at least 30 years
+create_weatherxml(df = df_weather, year.ini = timeStart-50, year.last = 2023, ny = 30,
+                  initTime=timeStart, RS = "False", FCversion = "4.1", outPathXml = pathWeather,
+                  filename=paste0(parVar.all$site, "_weather.xml"))
+
+# 2. use random resampling method (without spinup).
+# create_weatherxml(df = df_weather, year.ini = timeStart, year.last = 2023, ny = 30,
+#                   initTime=timeStart, RS = "False", FCversion = "4.1", outPathXml = pathWeather,
+#                   filename=paste0(parVar.all$site, "_weather.xml"))
+
+#IMORTANT NOTE: This is just to show you the correct usage of the function. The example will run with the spinup (see setup_DF)
+
+#add the weather.xml tag to your parameter combination
+parVar.all$weather<-paste0(parVar.all$site, "_weather.xml") # alternatively place this code to expand.grid() above
+
+# ESTIMATE kBS (=AWC in cm) per site
+# 1. import df_soil for each sites
+df_soil <- read_delim(system.file("extdata", "df_soil.csv", package = "forclimeth"), delim = ",")
+#View(df_soil)
+
+# 2. run calc_kBS() function with mode==2 (Wessolek 2009 pedotransfer function)
+kBS <- calc_kBS(df.soil = df_soil, mode=2, FCversion = "4.1") %>%
+  add_column(site = parVar.all$site)
+
+kBS
+
+#join main scenario settings with kBS information
+parVar.all <- inner_join(kBS, parVar.all, by = "site")
+
+
+```
+
+
+```{r inventory_data}
+# NOTE: ForClim can be run either from bare ground to simulate the potential natural vegetation of the site (PNVs),
+# or via an initial state of the forest. In this case we will provide an inventory data to initialize the model
+# with a known forest structure.
+
+# 1. import df_inventory for each sites
+df_inventory <- read_delim(system.file("extdata", "df_inventory.csv", package = "forclimeth"), delim = ",")
+head(df_inventory)
+
+# 2. Create state control file
+controlFileStates.10ha <- make_statectrl.inv(kForestArea = forestArea,
+                                             kSimArea = kSimArea,
+                                             seed = 1, #please do not change the seed!
+                                             kPatchSize = patchSize,
+                                             data = df_inventory,
+                                             FCversion = "4.1")
+kRunId <- max(controlFileStates.10ha$patchNumber.init)
+
+#add the weather.xml tag to your parameter combination
+parVar.all$States<-paste0("States_dry-submontane.xml") # alternatively place this code to expand.grid() above
+
+
+
+if(doPlot){
+  # check distiribution
+  ggplot(data = controlFileStates.10ha) +
+    theme_bw() +
+    labs(y = "stem number (/ patch)", x = "patch number",
+         title = paste0("simArea = 10ha, patchSize = ", patchSize, "m2, runId = ",kRunId) ) +
+    geom_histogram(mapping = aes(x = patchNumber.init), bins = 200)}
+
+```
+
+
+
+```{r workflow, warning=FALSE, include=TRUE, eval=FALSE, message=FALSE}
+# loop over all sites
+for (i in 1:length(parVar.all$siteFileName)) { #
+  # Get infos of current scenario
+  currentSc <- dplyr::slice(parVar.all, i)
+
+  # 1. create xml file setting
+
+  ## 1. create species xml
+
+  patSpecies <- paste0(dirname(getwd()), "/ForClim/Data/Species/")
+  create_outpath(filePath = patSpecies)
+
+  species_DF <- make_speciesctrl(FCversion = "4.1")
+
+  rforclim::create_speciesxml(outPathXml = patSpecies,
+                              nameSpecFile = paste0("Species_ForClim_",nameRes,".xml"),
+                              controlFileSpecies = species_DF,
+                              FCversion = "4.1")
+
+
+  ## 2. create site.xmls
+  site_DF <- rforclim::make_sitectrl(nameSitePar ="Site_dry-submontane_v4.1.xml",
+                           kLat = currentSc$kLat,
+                           kBSmin = currentSc$kBSmin,
+                           kBSmean = currentSc$kBSmean,
+                           kSlAsp = currentSc$kSlAsp,
+                           kEstP = currentSc$kEstP,
+                           FCversion = "4.1")
+
+  site_DF
+
+  # Provide destination folder
+  pathSite <- paste0(dirname(getwd()), "/ForClim/Data/Sites/")
+  create_outpath(filePath = pathSite)
+  rforclim::create_sitexml(outPathXml = pathSite, controlFileSite = site_DF, FCversion ="4.1")
+
+
+  ## 3. create state.xml file
+  # Provide destination folder
+  pathStates <- paste0(dirname(getwd()), "/ForClim/Data/States/")
+  create_outpath(filePath = pathStates)
+  create_statesxml.ibm(controlFileStates = controlFileStates.10ha,
+                       outNameXml = paste0('States_dry-submontane.xml'),
+                       outPathXml = pathStates,
+                       # derive patch number
+                       runId = kRunId,
+                       FCversion = "4.1")
+
+  # 6. create setup.xmls
+  setup_DF <- make_setupctrl(nameSitePar = "Site_dry-submontane_v4.1.xml",
+                             pathSitePar = "../../Data/Sites/",
+                             nameSpecPar = paste0("Species_ForClim_", nameRes, ".xml"),
+                             pathSpecPar = "../../Data/Species/",
+                             modelVar = currentSc$modVar,
+                             isStateIn = TRUE,
+                             nameStates = currentSc$States,
+                             nameResults =  "dry-submontane",, # name of folder in './Results'. should contain info of site name
+                             pathResults = paste0("../../Results/", currentSc$site, "/"),
+                             simName = currentSc$simName,
+                             initTime = timeStart,
+                             endTime = timeEnd,
+                             startOutput = timeStart,
+                             isWeather = TRUE,
+                             nameWeatherPar = currentSc$weather,
+                             pathWeatherPar = "../../Data/Weather/",
+                             runNumber = kRunId,
+                             RS = FALSE,
+                             actualSpec = "02", #go to species_DF to check kId assigned to species names
+                             FCversion = "4.1")
+
+  # Provide destination folder
+  pathSetup <- paste0(dirname(getwd()), "/ForClim")
+  create_outpath(filePath = pathSetup)
+  create_setupxml(outPathXml = pathSetup, controlFileSetup = setup_DF, FCversion = "4.1")
+
+
+  ## 2. Run ForClim 4.1 or 4.0.1
+  if(doSim) {
+    listSetup <- tibble(scAvailable = list.files(path = pathSetup,
+                                                 pattern = currentSc$nameSetup,
+                                                 full.names = T),
+                        # starting from rootFolder (see run_forclim function below), provide path to plus name of setup xml
+                        # Here, the setup xml is directly located in the rootFolder, therefore only the file name is tracked by the code.
+                        # Depending on your future project's folder structure, the code must be adapted accordingly.
+                        relSetup = stringr::str_split(scAvailable, pattern = '/', n = Inf)[[1]][length(str_split(scAvailable, "/", n = Inf)[[1]]) - 0])
+    # run the simulation
+    run_forclim(rootFolder = "../ForClim",
+                fcExe = "ForClim",
+                fcSetup = listSetup$relSetup,
+                fcConsoleOut = F,
+                ignoreErr = F)
+  }
+  # Print message on console
+  print(paste0("Done with ", i, "/", length(parVar.all$siteFileName)))
+
+} # end loop over scenarios
+
+```
+
+## Read and plot simulation outputs
+```{r import_results_and_plot,warning=FALSE, include=TRUE, eval=FALSE, message=FALSE}
+
+pathResults<-paste0(dirname(getwd()), "/ForClim/Results/")
+
+scAvailable <- tibble::tibble(scNeeded = list.files(path = pathSetup,
+                                                    pattern = "db_cohorts.db",
+                                                    full.names = F, recursive = T),
+                              scenario = stringr::str_split_fixed(scNeeded, pattern = "/", n = Inf)[,ncol(stringr::str_split_fixed(scNeeded, pattern = "/", n = Inf))-2]) %>%
+  dplyr::mutate(siteName = stringr::str_split_fixed(scenario, pattern = "_", n = Inf)[, 3],
+                ForClimVersion = stringr::str_split_fixed(scenario, pattern = "_", n = Inf)[, 2])
+scAvailable
+
+# Select subset to be analyzed
+scNeeded.analyze <- scAvailable %>%
+  dplyr::filter(siteName != '')
+
+## Import simulation results
+
+FCversion<-"4.1" #please specify ForClim version here, as the cohort database table associated to dead trees has different names: in version 4.1 it is called deadTrees, while in version 4.0.1 it is called deadCohorts. Switch to "4.0.1" in case.
+
+selectCols <- c('id, cohortID, year, run, species, speciesid, diameter, trees, dinc, height, stembiomass, brbiomass, folbiomass, volume')
+sqlQueryDb <- paste0("SELECT ", selectCols," FROM cohorts WHERE diameter >= ", DBHmin) # SQL query to cohort db
+if(FCversion == "4.1"){
+  sqlQueryDeadCohort <- paste0("SELECT * FROM deadTrees WHERE diameter >= ", DBHmin) # Enter SQL query
+}else {sqlQueryDeadCohort <- paste0("SELECT * FROM deadCohorts WHERE diameter >= ", DBHmin)} # Enter SQL query}
+
+
+for (i in 1:length(scNeeded.analyze$scenario)) {
+  currentSc <- scNeeded.analyze %>%
+    dplyr::slice(i)
+
+  # import data
+  dataSim.alive <- rforclim::read_forclimdb(pathDB = pathResults,
+                                            sqlQueryCohort = sqlQueryDb,
+                                            scNameNeeded = currentSc$scenario)
+
+  dataSim.dead <- rforclim::read_forclimdb(pathDB = pathResults,
+                                           sqlQueryCohort = sqlQueryDeadCohort,
+                                           scNameNeeded = currentSc$scenario)
+  ## prepare data
+  results.ha <- prep_sd(sd.alive = dataSim.alive, sd.dead = dataSim.dead,
+                        kPatchSize = patchSize, runN = kRunId, calipTh = DBHmin)
+
+}
+
+# Plot now!!
+ggplot(data = results.ha) +
+  theme_bw() +
+  scale_fill_manual(values = "#228B22" , name = 'Species') +
+  labs(title = paste0('Dry submontane site'), y =" Tree mortality rate [%/y]") +
+  geom_area(mapping = aes(x = Year, y = TreeMort.percent, fill = Species))
+
+ggplot(data = results.ha) +
+  theme_bw() +
+  scale_fill_manual(values = "#228B22", name = 'Species') +
+  coord_cartesian(ylim = c(0,60)) +
+  labs(title = paste0('Dry submontane site'),y =" Basal area [m2/ha]") +
+  geom_area(mapping = aes(x = Year, y = BasalArea.m2.ha, fill = Species))
+
+
+```
+
